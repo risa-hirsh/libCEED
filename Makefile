@@ -601,7 +601,7 @@ libceed.c           += $(cpu-gen.c)
 libceed.cpp         += $(cpu-gen.cpp)
 libceed.h           += $(cpu-gen.h)
 CEED_CPU_JIT_CXX    ?= $(CXX)
-CEED_CPU_JIT_OPT    ?= $(OPT)
+CEED_CPU_JIT_OPT    ?= $(OPT) $(OMP_FLAG)
 CPPFLAGS            += -DCEED_CPU_JIT_OPT='$(CEED_CPU_JIT_OPT)' -DCEED_CPU_JIT_CXX='$(CEED_CPU_JIT_CXX)'
 CEED_CPU_LINK_ARGS  ?=
 
