@@ -33,25 +33,19 @@ static inline int CeedElemRestriction_Apply_NoTranspose_Strided(const CeedInt bl
 }
 
 template <CeedInt BLOCK_SIZE, CeedInt NUM_COMP, CeedInt ELEM_SIZE, CeedInt NUM_ELEM, CeedInt STRIDES_NODE, CeedInt STRIDES_COMP, CeedInt STRIDES_ELEM>
-static inline int CeedElemRestriction_ApplyAdd_Transpose_Strided(
-        const CeedInt block,
-        const CeedScalar *__restrict__ uu,
-        CeedScalar *__restrict__ vv) {
-
+static inline int CeedElemRestriction_ApplyAdd_Transpose_Strided(const CeedInt block, const CeedScalar *__restrict__ uu, CeedScalar *__restrict__ vv) {
     const CeedInt e = block * BLOCK_SIZE;
 
     for (CeedSize k = 0; k < NUM_COMP; k++) {
         for (CeedSize n = 0; n < ELEM_SIZE; n++) {
-            for (CeedSize j = 0;
-                 j < CeedIntMin(BLOCK_SIZE, NUM_ELEM - e); j++) {
-                CeedPragmaAtomic
-                        vv[n * STRIDES_NODE + k * STRIDES_COMP +
-                (e + j) * STRIDES_ELEM] +=
-                uu[(k * ELEM_SIZE + n) * BLOCK_SIZE + j];
+            for (CeedSize j = 0; j < CeedIntMin(BLOCK_SIZE, NUM_ELEM - e); j++) {
+                CeedScalar vv_loc;
+
+                vv_loc = uu[(k * ELEM_SIZE + n) * BLOCK_SIZE + j];
+                CeedPragmaAtomic vv[n * STRIDES_NODE + k * STRIDES_COMP + (e + j) * STRIDES_ELEM] += vv_loc;
             }
         }
     }
-
     return CEED_ERROR_SUCCESS;
 }
 
@@ -324,20 +318,21 @@ static inline int CeedElemRestriction_Apply_Transpose_AtPoints(const CeedInt blo
 template <CeedInt BLOCK_SIZE, CeedInt NUM_POINTS, CeedInt NUM_COMP>
 static inline int CeedElemRestriction_ApplyAdd_Transpose_AtPoints(const CeedInt block, const CeedInt *offsets, const CeedScalar *__restrict__ uu,
                                                                   CeedScalar *__restrict__ vv) {
-  CeedSize e_vec_offset = 0;
+    CeedSize e_vec_offset = 0;
 
-  for (CeedSize e = block * BLOCK_SIZE; e < (block + 1) * BLOCK_SIZE; e += 1) {
-    const CeedInt l_vec_offset = offsets[e];
-    const CeedInt num_points   = offsets[e + 1] - offsets[e];
+    for (CeedSize e = block * BLOCK_SIZE; e < (block + 1) * BLOCK_SIZE; e += 1) {
+        const CeedInt l_vec_offset = offsets[e];
+        const CeedInt num_points   = offsets[e + 1] - offsets[e];
 
-      for (CeedSize i = 0; i < num_points; i++) {
-          for (CeedSize j = 0; j < NUM_COMP; j++) {
-              CeedPragmaAtomic
-              vv[offsets[i + l_vec_offset] * NUM_COMP + j] +=
-                      uu[j * BLOCK_SIZE * NUM_POINTS + i + e_vec_offset];
-          }
-      }
-    e_vec_offset += NUM_POINTS;
-  }
-  return CEED_ERROR_SUCCESS;
+        for (CeedSize i = 0; i < num_points; i++) {
+            for (CeedSize j = 0; j < NUM_COMP; j++) {
+                CeedScalar vv_loc;
+
+                vv_loc = uu[j * BLOCK_SIZE * NUM_POINTS + i + e_vec_offset];
+                CeedPragmaAtomic vv[offsets[i + l_vec_offset] * NUM_COMP + j] += vv_loc;
+            }
+        }
+        e_vec_offset += NUM_POINTS;
+    }
+    return CEED_ERROR_SUCCESS;
 }
