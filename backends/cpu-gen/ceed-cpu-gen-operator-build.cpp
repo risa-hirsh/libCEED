@@ -701,12 +701,6 @@ extern "C" int CeedOperatorBuildKernel_Cpu_Gen(CeedOperator op, bool *is_good_bu
   // Load utils
   code << tab << "#include <ceed/jit-source/cpu-gen/cpu-gen-utils.h>\n\n";
 
-  // OpenMP debugging, remove
-  code << tab << "#include <cstdio>\n";
-  code << tab << "#ifdef _OPENMP\n";
-  code << tab << "#include <omp.h>\n";
-  code << tab << "#endif\n\n";
-
   // Load object source files
   code << tab << "// Ceed object templates\n";
   code << tab << "#include <ceed/jit-source/cpu-gen/cpu-gen-restriction-templates.h>\n";
@@ -1057,13 +1051,6 @@ extern "C" int CeedOperatorBuildKernel_Cpu_Gen(CeedOperator op, bool *is_good_bu
   code << tab << "CeedPragmaOMP(parallel for schedule(static))\n";
   code << tab << "for (CeedInt block = 0; block < num_blocks; block++) {\n";
   tab.push();
-
-  // OpenMP debugging, remove
-  code << tab << "#ifdef _OPENMP\n";
-  code << tab << "std::printf(\"JIT block %d: thread %d of %d\\n\", (int)block, omp_get_thread_num(), omp_get_num_threads());\n";
-  code << tab << "#else\n";
-  code << tab << "std::printf(\"JIT block %d: OpenMP disabled\\n\", (int)block);\n";
-  code << tab << "#endif\n";
 
   code << tab << "const int block_ierr = apply_block(block);\n";
   code << tab << "if (block_ierr) {\n";
